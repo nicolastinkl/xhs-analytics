@@ -589,7 +589,7 @@ main() {
                 run_account_review
                 ;;
             5)
-                run_deep_analysis
+                run_deep_analysis_workflow
                 ;;
             0)
                 echo ""
