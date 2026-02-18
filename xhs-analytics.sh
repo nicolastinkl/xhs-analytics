@@ -46,6 +46,7 @@ print_menu() {
     echo -e "  ${GREEN}2${NC}. 🔥 爆款拆解 - 深度分析爆款标题、内容、标签套路"
     echo -e "  ${GREEN}3${NC}. 👤 竞品分析 - 分析对标账号的内容策略和运营数据"
     echo -e "  ${GREEN}4${NC}. 📊 运营复盘 - 分析账号数据表现和优化方向"
+    echo -e "  ${GREEN}5${NC}. 🎯 深度挖掘 - 对高互动笔记进行内容和评论深度分析"
     echo ""
     echo -e "  ${RED}0${NC}. 退出"
     echo ""
@@ -436,6 +437,109 @@ run_account_review() {
     fi
 }
 
+# 深度挖掘分析
+run_deep_analysis_workflow() {
+    echo -e "${CYAN}🎯 深度挖掘分析${NC}"
+    echo "─────────────────────────────────────────────────────────────"
+    echo -e "${YELLOW}此功能将对高互动笔记进行深度挖掘：${NC}"
+    echo "  - 获取笔记完整内容"
+    echo "  - 提取并分析评论数据"
+    echo "  - 情感分析"
+    echo "  - 观点提取和归纳"
+    echo ""
+    
+    read -p "请输入分析关键词: " keyword
+    if [ -z "$keyword" ]; then
+        echo -e "${RED}❌ 关键词不能为空${NC}"
+        return 1
+    fi
+    
+    read -p "分析前N篇高互动笔记 [默认: 10]: " top_n
+    top_n=${top_n:-10}
+    
+    read -p "是否加载完整评论? (y/n) [默认: y]: " load_comments
+    load_comments=${load_comments:-y}
+    
+    if [ "$load_comments" = "y" ] || [ "$load_comments" = "Y" ]; then
+        comment_flag="--comments"
+        read -p "评论数量限制 [默认: 50]: " comment_limit
+        comment_limit=${comment_limit:-50}
+        limit_flag="--comment-limit $comment_limit"
+    else
+        comment_flag=""
+        limit_flag=""
+    fi
+    
+    echo ""
+    echo -e "${YELLOW}开始深度挖掘关键词: '$keyword'...${NC}"
+    echo -e "${CYAN}将分析前 $top_n 篇高互动笔记${NC}"
+    if [ -n "$comment_flag" ]; then
+        echo -e "${CYAN}将加载最多 $comment_limit 条评论${NC}"
+    fi
+    echo ""
+    
+    python -m src.workflows.deep_analysis --keyword "$keyword" --top "$top_n" $comment_flag $limit_flag
+    
+    echo ""
+    echo -e "${GREEN}✅ 深度挖掘完成！${NC}"
+    
+    # 获取最新生成的报告
+    latest_report=$(ls -t data/reports/deep_analysis_${keyword}_*.md 2>/dev/null | head -1)
+    if [ -n "$latest_report" ]; then
+        echo -e "${CYAN}📄 报告文件: $latest_report${NC}"
+        
+        # 询问是否需要 Kimi 分析
+        echo ""
+        read -p "是否让 Kimi 对深度挖掘结果进行总结? (y/n) [默认: y]: " analyze
+        analyze=${analyze:-y}
+        
+        if [ "$analyze" = "y" ] || [ "$analyze" = "Y" ]; then
+            # 生成深度分析的 Kimi 提示词
+            kimi_prompt_file="${PROJECT_DIR}/data/kimi_prompt_deep_$(date +%Y%m%d_%H%M%S).txt"
+            
+            report_content=$(cat "$latest_report")
+            
+            cat > "$kimi_prompt_file" << EOF
+请对以下小红书深度挖掘报告进行深度分析和洞察提取：
+
+$report_content
+
+请提供以下分析：
+1. 核心内容洞察
+   - 高互动笔记的共同内容特征
+   - 什么样的内容容易引发讨论
+   - 内容创作的黄金公式
+
+2. 评论数据洞察
+   - 用户最关心的问题是什么
+   - 用户的痛点和需求分析
+   - 情感倾向和态度分析
+
+3. 用户观点归纳
+   - 主流观点有哪些
+   - 争议点在哪里
+   - 未被满足的需求
+
+4.  actionable 建议
+   - 基于数据的内容创作建议
+   - 如何引发更多互动
+   - 差异化内容机会
+
+5. 总结
+   - 3-5个核心发现
+   - 下一步行动建议
+
+请用中文回答，结构清晰，有数据支撑。
+EOF
+            
+            echo -e "${CYAN}📄 已生成 Kimi 分析提示词文件: $kimi_prompt_file${NC}"
+            
+            # 调用 Kimi 分析
+            run_kimi_analysis "$kimi_prompt_file" "$latest_report" "deep"
+        fi
+    fi
+}
+
 # 检查 MCP 服务
 check_mcp_service() {
     if ! curl -s http://localhost:18060/mcp > /dev/null 2>&1; then
@@ -469,7 +573,7 @@ main() {
         
         print_menu
         
-        read -p "请输入选项 [0-4]: " choice
+        read -p "请输入选项 [0-5]: " choice
         
         case $choice in
             1)
@@ -483,6 +587,9 @@ main() {
                 ;;
             4)
                 run_account_review
+                ;;
+            5)
+                run_deep_analysis
                 ;;
             0)
                 echo ""
