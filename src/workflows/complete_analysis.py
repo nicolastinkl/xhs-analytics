@@ -98,8 +98,17 @@ class CompleteAnalyzer:
         detailed_notes = []
         
         for i, note in enumerate(sorted_notes, 1):
-            note_id = note.get('id')
-            xsec_token = note.get('xsec_token')
+            # 处理不同的字段名格式
+            note_id = note.get('id') or note.get('note_id')
+            xsec_token = note.get('xsec_token') or note.get('xsecToken')
+            
+            # 从 noteCard 中提取
+            if not note_id or not xsec_token:
+                note_card = note.get('noteCard', {})
+                if not note_id:
+                    note_id = note_card.get('noteId') or note_card.get('id')
+                if not xsec_token:
+                    xsec_token = note_card.get('xsecToken')
             title = note.get('title', '')[:25]
             
             if not note_id or not xsec_token:

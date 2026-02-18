@@ -117,16 +117,41 @@ class SearchCollector(BaseCollector):
         """
         ids = []
         for note in notes:
+            # 处理不同的字段名格式
             note_id = note.get('id') or note.get('note_id')
-            xsec_token = note.get('xsec_token')
+            # xsec_token 可能是 xsec_token 或 xsecToken
+            xsec_token = note.get('xsec_token') or note.get('xsecToken')
+            
+            # 从 noteCard 中提取更多信息
+            note_card = note.get('noteCard', {})
+            if not note_id and note_card:
+                note_id = note_card.get('noteId') or note_card.get('id')
             
             if note_id and xsec_token:
+                # 提取标题
+                title = note.get('title', '')
+                if not title and note_card:
+                    title = note_card.get('displayTitle', '') or note_card.get('title', '')
+                
+                # 提取互动数据
+                likes = note.get('likes', 0)
+                if not likes and note_card:
+                    interact_info = note_card.get('interactInfo', {})
+                    likes = interact_info.get('likedCount', 0)
+                
+                # 提取作者
+                author = ''
+                if note.get('user'):
+                    author = note.get('user', {}).get('nickname', '')
+                elif note_card and note_card.get('user'):
+                    author = note_card.get('user', {}).get('nickname', '')
+                
                 ids.append({
                     'note_id': note_id,
                     'xsec_token': xsec_token,
-                    'title': note.get('title', ''),
-                    'likes': note.get('likes', 0),
-                    'author': note.get('user', {}).get('nickname', '')
+                    'title': title,
+                    'likes': likes,
+                    'author': author
                 })
         
         print(f"📋 提取到 {len(ids)} 个有效笔记 ID")
