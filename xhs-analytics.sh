@@ -46,7 +46,7 @@ print_menu() {
     echo -e "  ${GREEN}2${NC}. 🔥 爆款拆解 - 深度分析爆款标题、内容、标签套路"
     echo -e "  ${GREEN}3${NC}. 👤 竞品分析 - 分析对标账号的内容策略和运营数据"
     echo -e "  ${GREEN}4${NC}. 📊 运营复盘 - 分析账号数据表现和优化方向"
-    echo -e "  ${GREEN}5${NC}. 🎯 深度挖掘 - 对高互动笔记进行内容和评论深度分析"
+    echo -e "  ${GREEN}5${NC}. 🎯 完整分析 - 趋势分析+深度挖掘+智能总结（推荐）"
     echo ""
     echo -e "  ${RED}0${NC}. 退出"
     echo ""
@@ -437,15 +437,15 @@ run_account_review() {
     fi
 }
 
-# 深度挖掘分析
-run_deep_analysis_workflow() {
-    echo -e "${CYAN}🎯 深度挖掘分析${NC}"
+# 完整分析工作流
+run_complete_analysis_workflow() {
+    echo -e "${CYAN}🎯 完整分析工作流${NC}"
     echo "─────────────────────────────────────────────────────────────"
-    echo -e "${YELLOW}此功能将对高互动笔记进行深度挖掘：${NC}"
-    echo "  - 获取笔记完整内容"
-    echo "  - 提取并分析评论数据"
-    echo "  - 情感分析"
-    echo "  - 观点提取和归纳"
+    echo -e "${YELLOW}此功能将一键完成完整分析流程：${NC}"
+    echo "  1️⃣  趋势分析 - 获取关键词的内容趋势、热门标签"
+    echo "  2️⃣  筛选 Top N 高互动笔记"
+    echo "  3️⃣  深度挖掘 - 获取笔记详情和评论"
+    echo "  4️⃣  智能汇总 - 生成完整洞察报告"
     echo ""
     
     read -p "请输入分析关键词: " keyword
@@ -454,88 +454,96 @@ run_deep_analysis_workflow() {
         return 1
     fi
     
-    read -p "分析前N篇高互动笔记 [默认: 10]: " top_n
+    read -p "搜索笔记数量 [默认: 50]: " search_limit
+    search_limit=${search_limit:-50}
+    
+    read -p "深度分析Top N篇 [默认: 10]: " top_n
     top_n=${top_n:-10}
     
-    read -p "是否加载完整评论? (y/n) [默认: y]: " load_comments
-    load_comments=${load_comments:-y}
-    
-    if [ "$load_comments" = "y" ] || [ "$load_comments" = "Y" ]; then
-        comment_flag="--comments"
-        read -p "评论数量限制 [默认: 50]: " comment_limit
-        comment_limit=${comment_limit:-50}
-        limit_flag="--comment-limit $comment_limit"
-    else
-        comment_flag=""
-        limit_flag=""
-    fi
+    read -p "每篇加载评论数量 [默认: 50]: " comment_limit
+    comment_limit=${comment_limit:-50}
     
     echo ""
-    echo -e "${YELLOW}开始深度挖掘关键词: '$keyword'...${NC}"
-    echo -e "${CYAN}将分析前 $top_n 篇高互动笔记${NC}"
-    if [ -n "$comment_flag" ]; then
-        echo -e "${CYAN}将加载最多 $comment_limit 条评论${NC}"
-    fi
+    echo -e "${YELLOW}开始完整分析流程...${NC}"
+    echo -e "${CYAN}  关键词: $keyword${NC}"
+    echo -e "${CYAN}  搜索样本: $search_limit 篇${NC}"
+    echo -e "${CYAN}  深度分析: Top $top_n 篇${NC}"
+    echo -e "${CYAN}  评论数量: $comment_limit 条/篇${NC}"
     echo ""
     
-    python -m src.workflows.deep_analysis --keyword "$keyword" --top "$top_n" $comment_flag $limit_flag
+    python -m src.workflows.complete_analysis \
+        --keyword "$keyword" \
+        --search-limit "$search_limit" \
+        --top "$top_n" \
+        --comment-limit "$comment_limit"
     
     echo ""
-    echo -e "${GREEN}✅ 深度挖掘完成！${NC}"
+    echo -e "${GREEN}✅ 完整分析流程结束！${NC}"
     
     # 获取最新生成的报告
-    latest_report=$(ls -t data/reports/deep_analysis_${keyword}_*.md 2>/dev/null | head -1)
+    latest_report=$(ls -t data/reports/complete_analysis_${keyword}_*.md 2>/dev/null | head -1)
     if [ -n "$latest_report" ]; then
         echo -e "${CYAN}📄 报告文件: $latest_report${NC}"
         
         # 询问是否需要 Kimi 分析
         echo ""
-        read -p "是否让 Kimi 对深度挖掘结果进行总结? (y/n) [默认: y]: " analyze
+        read -p "是否让 Kimi 对完整分析结果进行战略总结? (y/n) [默认: y]: " analyze
         analyze=${analyze:-y}
         
         if [ "$analyze" = "y" ] || [ "$analyze" = "Y" ]; then
-            # 生成深度分析的 Kimi 提示词
-            kimi_prompt_file="${PROJECT_DIR}/data/kimi_prompt_deep_$(date +%Y%m%d_%H%M%S).txt"
+            # 生成完整分析的 Kimi 提示词
+            kimi_prompt_file="${PROJECT_DIR}/data/kimi_prompt_complete_$(date +%Y%m%d_%H%M%S).txt"
             
             report_content=$(cat "$latest_report")
             
             cat > "$kimi_prompt_file" << EOF
-请对以下小红书深度挖掘报告进行深度分析和洞察提取：
+请对以下小红书完整分析报告进行深度战略分析和洞察提取：
 
 $report_content
 
-请提供以下分析：
-1. 核心内容洞察
-   - 高互动笔记的共同内容特征
-   - 什么样的内容容易引发讨论
-   - 内容创作的黄金公式
+这是一份基于趋势分析+深度挖掘的完整报告，请提供以下战略分析：
 
-2. 评论数据洞察
-   - 用户最关心的问题是什么
-   - 用户的痛点和需求分析
-   - 情感倾向和态度分析
+## 一、市场机会分析
+1. 这个关键词领域的内容饱和度如何？
+2. 存在哪些蓝海机会（未被充分覆盖的内容方向）？
+3. 竞争格局分析（头部、腰部、尾部账号分布）
 
-3. 用户观点归纳
-   - 主流观点有哪些
-   - 争议点在哪里
-   - 未被满足的需求
+## 二、用户洞察
+1. 目标用户画像分析（从评论中提取）
+2. 用户核心痛点和需求优先级
+3. 用户决策路径和影响因素
+4. 未被满足的需求有哪些？
 
-4.  actionable 建议
-   - 基于数据的内容创作建议
-   - 如何引发更多互动
-   - 差异化内容机会
+## 三、内容策略建议
+1. 什么样的内容最容易成为爆款？（基于Top笔记分析）
+2. 标题创作的黄金公式
+3. 内容结构的最佳实践
+4. 标签策略建议
+5. 发布时机和频率建议
 
-5. 总结
-   - 3-5个核心发现
-   - 下一步行动建议
+## 四、互动运营策略
+1. 如何引发更多评论互动？
+2. 如何处理负面评论？
+3. 如何引导用户产生UGC？
 
-请用中文回答，结构清晰，有数据支撑。
+## 五、差异化定位建议
+1. 与现有热门内容的差异化机会
+2. 独特的价值主张建议
+3. 人设定位建议
+
+## 六、行动计划
+请给出具体的、可执行的行动计划：
+- 第1周：...
+- 第2-4周：...
+- 第2-3个月：...
+
+请用中文回答，给出具体的、数据支撑的建议。
 EOF
             
-            echo -e "${CYAN}📄 已生成 Kimi 分析提示词文件: $kimi_prompt_file${NC}"
+            echo -e "${CYAN}📄 已生成 Kimi 战略分析提示词文件: $kimi_prompt_file${NC}"
             
             # 调用 Kimi 分析
-            run_kimi_analysis "$kimi_prompt_file" "$latest_report" "deep"
+            run_kimi_analysis "$kimi_prompt_file" "$latest_report" "complete"
         fi
     fi
 }
@@ -589,7 +597,7 @@ main() {
                 run_account_review
                 ;;
             5)
-                run_deep_analysis_workflow
+                run_complete_analysis_workflow
                 ;;
             0)
                 echo ""
