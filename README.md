@@ -52,7 +52,24 @@ xhs-analytics/
 
 ## 🚀 快速开始
 
-### 1. 环境准备
+### 方式一：交互式 Shell 脚本（推荐）
+
+```bash
+# 启动交互式分析工具
+./xhs-analytics.sh
+```
+
+然后按提示选择功能：
+1. 🔍 趋势研究 - 输入关键词和数量，自动分析并生成报告
+2. 🔥 爆款拆解 - 深度分析爆款内容的套路
+3. 👤 竞品分析 - 分析对标账号策略
+4. 📊 运营复盘 - 分析自己账号的数据
+
+分析完成后可选择让 Kimi 进行深度总结！
+
+### 方式二：命令行直接运行
+
+#### 1. 环境准备
 
 ```bash
 # 安装依赖
@@ -62,17 +79,17 @@ pip install -r requirements.txt
 kimi mcp add --transport http xiaohongshu-mcp http://localhost:18060/mcp
 ```
 
-### 2. 启动 xiaohongshu-mcp 服务
+#### 2. 启动 xiaohongshu-mcp 服务
 
 ```bash
 # Docker 方式
-cd docker && docker compose up -d
+docker compose up -d
 
 # 或二进制方式
 ./xiaohongshu-mcp-darwin-arm64
 ```
 
-### 3. 运行分析任务
+#### 3. 运行分析任务
 
 ```bash
 # 趋势研究
@@ -85,7 +102,7 @@ python -m src.workflows.competitor_analysis --user_id "xxx" --xsec_token "xxx"
 python -m src.workflows.account_review --user_id "your_id" --xsec_token "your_token"
 
 # 爆款拆解
-python -m src.workflows.爆款_analysis --keyword "职场穿搭" --limit 30
+python -m src.workflows.viral_analysis --keyword "职场穿搭" --limit 30
 ```
 
 ## 📊 分析示例
