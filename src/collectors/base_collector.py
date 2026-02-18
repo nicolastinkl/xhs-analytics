@@ -8,6 +8,7 @@ from datetime import datetime
 import os
 import requests
 import uuid
+import time
 
 
 class BaseCollector:
@@ -29,6 +30,8 @@ class BaseCollector:
         self.mcp_config_path = mcp_config_path
         self.mcp_url = self._load_mcp_url()
         self.session_id = None
+        self.request_count = 0
+        self.last_request_time = 0
         
     def _load_mcp_url(self) -> str:
         """从配置文件加载 MCP URL"""
@@ -42,6 +45,21 @@ class BaseCollector:
             print(f"⚠️  加载 MCP 配置失败: {e}")
             # 使用默认地址
             return "http://localhost:18060"
+    
+    def _rate_limit(self):
+        """简单的速率限制 - 避免请求过快"""
+        min_interval = 1.5  # 最少间隔 1.5 秒
+        current_time = time.time()
+        elapsed = current_time - self.last_request_time
+        
+        if elapsed < min_interval:
+            sleep_time = min_interval - elapsed
+            print(f"   ⏱️  等待 {sleep_time:.1f}s (限速)...", end=' ')
+            time.sleep(sleep_time)
+            print("继续")
+        
+        self.last_request_time = time.time()
+        self.request_count += 1
     
     def _init_session(self) -> bool:
         """初始化 MCP 会话"""
@@ -112,6 +130,9 @@ class BaseCollector:
         Returns:
             工具返回结果
         """
+        # 速率限制
+        self._rate_limit()
+        
         # 确保会话已初始化
         if not self._init_session():
             return {}
@@ -147,7 +168,26 @@ class BaseCollector:
                 # 只在非检查登录时显示错误
                 if tool_name != 'check_login_status':
                     print(f"❌ MCP 调用错误: {error_msg}")
+                    # 检查是否是登录问题
+                    if '登录' in error_msg or 'cookie' in error_msg.lower():
+                        print("\n⚠️  可能是登录状态过期，请重新运行登录工具:")
+                        print("   ./xiaohongshu-login-darwin-arm64")
                 return {}
+            
+            # 检查内容是否包含错误页面
+            content = result.get('result', {}).get('content', [])
+            if content:
+                text = content[0].get('text', '')
+                if 'This Page Isn\'t Available' in text or "不可访问" in text:
+                    print("\n⚠️  小红书返回了访问限制页面，可能原因：")
+                    print("   1. Cookie 已过期，需要重新登录")
+                    print("   2. 访问频率过高，被临时限制")
+                    print("   3. 账号风控限制")
+                    print("\n   建议操作：")
+                    print("   - 重新运行 ./xiaohongshu-login-darwin-arm64 登录")
+                    print("   - 等待几分钟后重试")
+                    print("   - 检查小红书 App 是否正常")
+                    return {}
             
             return result.get('result', {})
             
@@ -170,14 +210,14 @@ class BaseCollector:
         if not content:
             return False
         
-        text_content = content[0].get('text', '')
-        # 检查返回文本中是否包含登录成功的标识
-        is_logged_in = '已登录' in text_content or text_content.lower() == 'true'
+        text_content = content[0].get('text', 'false')
+        is_logged_in = text_content.lower() == 'true'
         
         if is_logged_in:
             print("✅ 小红书账号已登录")
         else:
             print("❌ 小红书账号未登录，请先运行登录工具")
+            print("   ./xiaohongshu-login-darwin-arm64")
         
         return is_logged_in
     

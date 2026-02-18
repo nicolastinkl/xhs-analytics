@@ -114,19 +114,31 @@ class CompleteAnalyzer:
             if not note_id or not xsec_token:
                 continue
             
-            print(f"   [{i}/{len(sorted_notes)}] 分析: {title}...", end=' ')
+            print(f"   [{i}/{len(sorted_notes)}] 分析: {title}...")
             
-            # 获取详情（包含评论）
-            detail = self.note_collector._call_mcp_tool("get_feed_detail", {
-                "feed_id": note_id,
-                "xsec_token": xsec_token,
-                "load_all_comments": True,
-                "limit": comment_limit,
-                "click_more_replies": False
-            })
+            # 获取详情（包含评论）- 添加重试机制
+            max_retries = 2
+            detail = None
+            
+            for attempt in range(max_retries):
+                detail = self.note_collector._call_mcp_tool("get_feed_detail", {
+                    "feed_id": note_id,
+                    "xsec_token": xsec_token,
+                    "load_all_comments": True,
+                    "limit": comment_limit,
+                    "click_more_replies": False
+                })
+                
+                if detail and detail.get('content'):
+                    break
+                
+                if attempt < max_retries - 1:
+                    print(f"      ⚠️  重试 {attempt + 1}/{max_retries}...")
+                    import time
+                    time.sleep(2)
             
             if not detail or not detail.get('content'):
-                print("❌ 失败")
+                print("      ❌ 获取失败，跳过")
                 continue
             
             try:
@@ -156,10 +168,10 @@ class CompleteAnalyzer:
                 })
                 
                 comment_count = len(comments)
-                print(f"✅ 成功 (评论: {comment_count})")
+                print(f"      ✅ 成功 (评论: {comment_count})")
                 
             except Exception as e:
-                print(f"❌ 错误: {e}")
+                print(f"      ❌ 解析错误: {e}")
                 continue
         
         print(f"\n✅ 深度挖掘完成: {len(detailed_notes)}/{len(sorted_notes)} 篇")
