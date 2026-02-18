@@ -95,7 +95,11 @@ class TrendingAnalyzer:
                     '点赞': n.get('likes', 0),
                     '收藏': n.get('collected_count', 0) or n.get('collects', 0),
                     '评论': n.get('comment_count', 0) or n.get('comments', 0),
-                    '作者': n.get('user', {}).get('nickname', '') if isinstance(n.get('user'), dict) else n.get('author', '')
+                    '作者': n.get('user', {}).get('nickname', '') if isinstance(n.get('user'), dict) else n.get('author', ''),
+                    # 添加用户ID和xsec_token，用于后续竞品分析
+                    '用户ID': (n.get('user', {}).get('user_id', '') if isinstance(n.get('user'), dict) else '') or 
+                              (n.get('noteCard', {}).get('user', {}).get('user_id', '') if isinstance(n.get('noteCard'), dict) else ''),
+                    'xsec_token': n.get('xsec_token') or n.get('xsecToken', '')
                 }
                 for n in top_notes
             ],

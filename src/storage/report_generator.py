@@ -82,11 +82,30 @@ class ReportGenerator:
         
         # 高互动笔记
         md.append("## ⭐ 高互动笔记 Top10\n")
-        md.append("| 排名 | 标题 | 点赞 | 收藏 | 评论 | 作者 |")
-        md.append("|------|------|------|------|------|------|")
+        md.append("| 排名 | 标题 | 点赞 | 收藏 | 评论 | 作者 | 用户ID | xsec_token |")
+        md.append("|------|------|------|------|------|------|--------|------------|")
         for i, note in enumerate(analysis.get('高互动笔记Top10', []), 1):
-            title = note.get('标题', '')[:30] + '...' if len(note.get('标题', '')) > 30 else note.get('标题', '')
-            md.append(f"| {i} | {title} | {note.get('点赞', 0)} | {note.get('收藏', 0)} | {note.get('评论', 0)} | {note.get('作者', '')[:10]} |")
+            title = note.get('标题', '')[:25] + '...' if len(note.get('标题', '')) > 25 else note.get('标题', '')
+            user_id = note.get('用户ID', '')
+            xsec_token = note.get('xsec_token', '')
+            # 截断显示但保留完整数据
+            user_id_display = user_id[:15] + '...' if len(user_id) > 15 else user_id
+            xsec_display = xsec_token[:20] + '...' if len(xsec_token) > 20 else xsec_token
+            md.append(f"| {i} | {title} | {note.get('点赞', 0)} | {note.get('收藏', 0)} | {note.get('评论', 0)} | {note.get('作者', '')[:8]} | `{user_id_display}` | `{xsec_display}` |")
+        md.append("")
+        
+        # 添加完整数据表格（可折叠）
+        md.append("<details>")
+        md.append("<summary>📋 点击查看完整用户ID和xsec_token（用于竞品分析）</summary>")
+        md.append("")
+        md.append("| 排名 | 用户ID | xsec_token |")
+        md.append("|------|--------|------------|")
+        for i, note in enumerate(analysis.get('高互动笔记Top10', []), 1):
+            user_id = note.get('用户ID', '')
+            xsec_token = note.get('xsec_token', '')
+            md.append(f"| {i} | `{user_id}` | `{xsec_token}` |")
+        md.append("")
+        md.append("</details>")
         md.append("")
         
         # 趋势洞察

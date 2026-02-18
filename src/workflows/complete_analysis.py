@@ -151,11 +151,22 @@ class CompleteAnalyzer:
                 comments = note_detail.get('comments', [])
                 comment_analysis = self._analyze_comments(comments) if comments else {}
                 
+                # 提取用户ID（从原始note或note_detail中）
+                user_id = ''
+                if note.get('user', {}).get('user_id'):
+                    user_id = note.get('user', {}).get('user_id')
+                elif note.get('noteCard', {}).get('user', {}).get('user_id'):
+                    user_id = note.get('noteCard', {}).get('user', {}).get('user_id')
+                elif note_detail.get('user', {}).get('user_id'):
+                    user_id = note_detail.get('user', {}).get('user_id')
+                
                 detailed_notes.append({
                     '排名': i,
                     '笔记ID': note_id,
                     '标题': note.get('title', ''),
-                    '作者': note.get('user', {}).get('nickname', ''),
+                    '作者': note.get('user', {}).get('nickname', '') or note.get('noteCard', {}).get('user', {}).get('nickname', ''),
+                    '用户ID': user_id,
+                    'xsec_token': xsec_token,
                     '互动数据': {
                         '点赞': note.get('likes', 0),
                         '收藏': note.get('collected_count', 0),
@@ -389,8 +400,39 @@ class CompleteAnalyzer:
             md.append(f"- {ctype}: {count} 篇")
         md.append("")
         
-        # 三、Top 笔记深度分析
-        md.append("## 三、Top 笔记深度分析\n")
+        # 三、Top 笔记列表（含用户ID和xsec_token）
+        md.append("## 三、Top 笔记列表\n")
+        md.append("> 💡 **提示**: 以下表格包含用户ID和xsec_token，可直接用于竞品分析\n")
+        
+        # 简化的Top笔记表格
+        md.append("| 排名 | 标题 | 点赞 | 收藏 | 评论 | 作者 | 用户ID | xsec_token |")
+        md.append("|------|------|------|------|------|------|--------|------------|")
+        for note in detailed:
+            title = note.get('标题', '')[:20] + '...' if len(note.get('标题', '')) > 20 else note.get('标题', '')
+            interact = note.get('互动数据', {})
+            # 从原文链接中提取笔记ID
+            note_url = note.get('原文链接', '')
+            # 这里需要从原始数据中获取用户ID和xsec_token
+            md.append(f"| {note.get('排名', 0)} | {title} | {interact.get('点赞', 0)} | {interact.get('收藏', 0)} | {interact.get('评论', 0)} | {note.get('作者', '')[:8]} | 见下方详情 | 见下方详情 |")
+        md.append("")
+        
+        # 详细的用户ID和xsec_token表格（可折叠）
+        md.append("<details>")
+        md.append("<summary>📋 点击查看完整用户ID和xsec_token（用于竞品分析）</summary>")
+        md.append("")
+        md.append("| 排名 | 笔记ID | 用户ID | xsec_token |")
+        md.append("|------|--------|--------|------------|")
+        for note in detailed:
+            note_id_short = note.get('笔记ID', '')[:20] + '...' if len(note.get('笔记ID', '')) > 20 else note.get('笔记ID', '')
+            user_id = note.get('用户ID', '')
+            xsec_token = note.get('xsec_token', '')
+            md.append(f"| {note.get('排名', 0)} | `{note_id_short}` | `{user_id}` | `{xsec_token}` |")
+        md.append("")
+        md.append("</details>")
+        md.append("")
+        
+        # 四、Top 笔记深度分析
+        md.append("## 四、Top 笔记深度分析\n")
         
         for note in detailed:
             md.append(f"### 排名 {note.get('排名', 0)}: {note.get('标题', '')[:40]}...")
