@@ -51,6 +51,214 @@ print_menu() {
     echo ""
 }
 
+# 生成 Kimi 分析提示词文件
+generate_kimi_prompt_file() {
+    local report_file="$1"
+    local analysis_type="$2"
+    local output_file="$3"
+    
+    local report_content=$(cat "$report_file")
+    
+    case "$analysis_type" in
+        trending)
+            cat > "$output_file" << EOF
+请对以下小红书趋势分析报告进行深度总结和洞察：
+
+$report_content
+
+请提供以下分析：
+1. 核心发现总结（3-5个关键点）
+2. 内容趋势洞察（热门话题、标签策略）
+3. 竞争格局分析（竞争强度、机会点）
+4. actionable 建议（针对该领域的运营策略）
+5. 内容创意方向（基于数据的创作建议）
+
+请用中文回答，结构清晰，有数据支撑。
+EOF
+            ;;
+        viral)
+            cat > "$output_file" << EOF
+请对以下小红书爆款分析报告进行深度拆解和总结：
+
+$report_content
+
+请提供以下分析：
+1. 爆款核心特征总结（标题、内容、标签的共同特点）
+2. 爆款等级分布分析（S/A/B/C级爆款的差异）
+3. 可复用套路提炼（具体的标题模板、内容结构）
+4. 成功因素深度解析（为什么这些内容能成为爆款）
+5. 实操建议（如何应用这些套路到自己的内容创作中）
+
+请用中文回答，给出具体的、可执行的策略。
+EOF
+            ;;
+        competitor)
+            cat > "$output_file" << EOF
+请对以下小红书竞品分析报告进行深度分析和总结：
+
+$report_content
+
+请提供以下分析：
+1. 竞品账号定位分析（人设、内容定位、目标受众）
+2. 内容策略拆解（内容类型、更新频率、爆款特征）
+3. 数据表现评估（粉丝增长、互动率、内容质量）
+4. 竞争优势分析（核心竞争力、差异化特点）
+5. 可借鉴策略（具体可应用到自身账号的策略）
+6. 差异化机会点（竞品未覆盖的内容方向）
+
+请用中文回答，给出具体的、可执行的建议。
+EOF
+            ;;
+        review)
+            cat > "$output_file" << EOF
+请对以下小红书运营复盘报告进行深度分析和建议：
+
+$report_content
+
+请提供以下分析：
+1. 账号现状评估（整体表现、优势、问题）
+2. 内容策略诊断（哪些内容表现好，为什么）
+3. 问题根因分析（低互动、低曝光的原因）
+4. 优化优先级（最迫切需要改进的3个点）
+5. 具体行动计划（可执行的下一步操作）
+6. 长期发展建议（账号成长路径规划）
+
+请用中文回答，给出具体、可执行的建议。
+EOF
+            ;;
+    esac
+}
+
+# 调用 Kimi 分析 - 使用文件方式
+run_kimi_analysis() {
+    local prompt_file="$1"
+    local report_file="$2"
+    local analysis_type="$3"
+    
+    echo -e "${YELLOW}🤖 正在准备 Kimi 深度分析...${NC}"
+    echo ""
+    
+    # 检查 kimi 命令是否存在
+    if ! command -v kimi &> /dev/null; then
+        echo -e "${RED}❌ 未找到 kimi 命令${NC}"
+        echo -e "${YELLOW}提示: 请确保 kimi-cli 已安装并在 PATH 中${NC}"
+        return 1
+    fi
+    
+    # 生成提示词文件
+    local kimi_prompt_file="${PROJECT_DIR}/data/kimi_prompt_$(date +%Y%m%d_%H%M%S).txt"
+    generate_kimi_prompt_file "$report_file" "$analysis_type" "$kimi_prompt_file"
+    
+    echo -e "${CYAN}📄 已生成 Kimi 分析提示词文件: $kimi_prompt_file${NC}"
+    echo ""
+    
+    # 提供多种调用方式
+    echo -e "${YELLOW}请选择调用 Kimi 的方式:${NC}"
+    echo ""
+    echo -e "  ${GREEN}1${NC}. 自动在新终端窗口打开 Kimi 并加载提示词 (推荐)"
+    echo -e "  ${GREEN}2${NC}. 显示提示词内容，手动复制到 Kimi"
+    echo -e "  ${GREEN}3${NC}. 使用 'kimi -c' 命令直接分析 (可能不稳定)"
+    echo -e "  ${RED}0${NC}. 跳过 Kimi 分析"
+    echo ""
+    
+    read -p "请选择 [0-3]: " kimi_choice
+    
+    case "$kimi_choice" in
+        1)
+            # 尝试在新终端打开
+            echo -e "${CYAN}正在尝试在新终端打开 Kimi...${NC}"
+            
+            if command -v osascript &> /dev/null; then
+                # macOS - 使用 AppleScript
+                osascript << EOF
+                    tell application "Terminal"
+                        do script "cd '${PROJECT_DIR}'; cat '${kimi_prompt_file}' | kimi"
+                        activate
+                    end tell
+EOF
+                echo -e "${GREEN}✅ 已在新的 Terminal 窗口中打开 Kimi${NC}"
+            elif command -v gnome-terminal &> /dev/null; then
+                # Linux - GNOME Terminal
+                gnome-terminal -- bash -c "cd '${PROJECT_DIR}'; cat '${kimi_prompt_file}' | kimi; exec bash"
+                echo -e "${GREEN}✅ 已在新的终端窗口中打开 Kimi${NC}"
+            elif command -v xterm &> /dev/null; then
+                # Linux - xterm
+                xterm -e "cd '${PROJECT_DIR}'; cat '${kimi_prompt_file}' | kimi" &
+                echo -e "${GREEN}✅ 已在新的终端窗口中打开 Kimi${NC}"
+            else
+                echo -e "${YELLOW}⚠️ 无法自动打开新终端，请手动复制提示词文件内容到 Kimi${NC}"
+                echo -e "提示词文件位置: ${CYAN}$kimi_prompt_file${NC}"
+                echo ""
+                read -p "按回车键查看提示词内容..."
+                cat "$kimi_prompt_file"
+            fi
+            ;;
+        2)
+            # 显示提示词内容
+            echo ""
+            echo -e "${CYAN}═══════════════════════════════════════════════════════════════${NC}"
+            echo -e "${YELLOW}请复制以下内容，然后在终端运行 'kimi' 命令后粘贴:${NC}"
+            echo -e "${CYAN}═══════════════════════════════════════════════════════════════${NC}"
+            echo ""
+            cat "$kimi_prompt_file"
+            echo ""
+            echo -e "${CYAN}═══════════════════════════════════════════════════════════════${NC}"
+            echo ""
+            echo -e "${GREEN}提示: 提示词文件已保存到: $kimi_prompt_file${NC}"
+            ;;
+        3)
+            # 直接使用 kimi -c (可能不稳定)
+            echo -e "${CYAN}正在调用 Kimi 直接分析...${NC}"
+            echo ""
+            
+            # 尝试使用 script 命令创建伪终端
+            if command -v script &> /dev/null; then
+                # 使用 expect 或 script 来模拟终端
+                local analysis_result="${PROJECT_DIR}/data/kimi_analysis_$(date +%Y%m%d_%H%M%S).md"
+                
+                # 创建临时脚本
+                local temp_script=$(mktemp)
+                cat > "$temp_script" << 'INNERSCRIPT'
+#!/bin/bash
+kimi -c "请分析这份小红书报告" < "$1" > "$2" 2>&1
+INNERSCRIPT
+                chmod +x "$temp_script"
+                
+                # 使用 script 运行
+                script -q /dev/null "$temp_script" "$kimi_prompt_file" "$analysis_result" 2>/dev/null || true
+                
+                # 清理
+                rm -f "$temp_script"
+                
+                if [ -f "$analysis_result" ] && [ -s "$analysis_result" ]; then
+                    echo -e "${GREEN}✅ Kimi 分析完成！${NC}"
+                    echo -e "${CYAN}📄 分析结果已保存: $analysis_result${NC}"
+                    echo ""
+                    read -p "是否查看分析结果? (y/n): " view_result
+                    if [ "$view_result" = "y" ] || [ "$view_result" = "Y" ]; then
+                        cat "$analysis_result"
+                    fi
+                else
+                    echo -e "${YELLOW}⚠️  自动分析可能未完成，请使用方式 1 或 2${NC}"
+                fi
+            else
+                echo -e "${RED}❌ 当前环境不支持直接调用，请使用方式 1 或 2${NC}"
+            fi
+            ;;
+        0)
+            echo -e "${YELLOW}已跳过 Kimi 分析${NC}"
+            echo -e "提示词文件已保存: ${CYAN}$kimi_prompt_file${NC}"
+            ;;
+        *)
+            echo -e "${RED}❌ 无效选项${NC}"
+            echo -e "提示词文件已保存: ${CYAN}$kimi_prompt_file${NC}"
+            ;;
+    esac
+    
+    echo ""
+    read -p "按回车键继续..."
+}
+
 # 趋势研究
 run_trending_research() {
     echo -e "${CYAN}🔍 趋势研究${NC}"
@@ -85,35 +293,7 @@ run_trending_research() {
         analyze=${analyze:-y}
         
         if [ "$analyze" = "y" ] || [ "$analyze" = "Y" ]; then
-            echo ""
-            echo -e "${YELLOW}🤖 正在调用 Kimi 进行深度分析...${NC}"
-            echo ""
-            
-            # 读取报告内容
-            report_content=$(cat "$latest_report")
-            
-            # 构建提示词
-            prompt="请对以下小红书趋势分析报告进行深度总结和洞察：
-
-$report_content
-
-请提供以下分析：
-1. 核心发现总结（3-5个关键点）
-2. 内容趋势洞察（热门话题、标签策略）
-3. 竞争格局分析（竞争强度、机会点）
-4.  actionable 建议（针对该领域的运营策略）
-5. 内容创意方向（基于数据的创作建议）
-
-请用中文回答，结构清晰，有数据支撑。"
-            
-            # 调用 kimi CLI
-            if command -v kimi &> /dev/null; then
-                echo "$prompt" | kimi -c "请分析这份小红书趋势报告"
-            else
-                echo -e "${YELLOW}⚠️  未找到 kimi 命令，请手动复制以下内容到 kimi-cli 分析:${NC}"
-                echo ""
-                echo "$prompt"
-            fi
+            run_kimi_analysis "" "$latest_report" "trending"
         fi
     fi
 }
@@ -152,35 +332,7 @@ run_viral_analysis() {
         analyze=${analyze:-y}
         
         if [ "$analyze" = "y" ] || [ "$analyze" = "Y" ]; then
-            echo ""
-            echo -e "${YELLOW}🤖 正在调用 Kimi 进行深度分析...${NC}"
-            echo ""
-            
-            # 读取报告内容
-            report_content=$(cat "$latest_report")
-            
-            # 构建提示词
-            prompt="请对以下小红书爆款分析报告进行深度拆解和总结：
-
-$report_content
-
-请提供以下分析：
-1. 爆款核心特征总结（标题、内容、标签的共同特点）
-2. 爆款等级分布分析（S/A/B/C级爆款的差异）
-3. 可复用套路提炼（具体的标题模板、内容结构）
-4. 成功因素深度解析（为什么这些内容能成为爆款）
-5. 实操建议（如何应用这些套路到自己的内容创作中）
-
-请用中文回答，给出具体的、可执行的策略。"
-            
-            # 调用 kimi CLI
-            if command -v kimi &> /dev/null; then
-                echo "$prompt" | kimi -c "请深度拆解这份爆款分析报告"
-            else
-                echo -e "${YELLOW}⚠️  未找到 kimi 命令，请手动复制以下内容到 kimi-cli 分析:${NC}"
-                echo ""
-                echo "$prompt"
-            fi
+            run_kimi_analysis "" "$latest_report" "viral"
         fi
     fi
 }
@@ -234,36 +386,7 @@ run_competitor_analysis() {
         analyze=${analyze:-y}
         
         if [ "$analyze" = "y" ] || [ "$analyze" = "Y" ]; then
-            echo ""
-            echo -e "${YELLOW}🤖 正在调用 Kimi 进行深度分析...${NC}"
-            echo ""
-            
-            # 读取报告内容
-            report_content=$(cat "$latest_report")
-            
-            # 构建提示词
-            prompt="请对以下小红书竞品分析报告进行深度分析和总结：
-
-$report_content
-
-请提供以下分析：
-1. 竞品账号定位分析（人设、内容定位、目标受众）
-2. 内容策略拆解（内容类型、更新频率、爆款特征）
-3. 数据表现评估（粉丝增长、互动率、内容质量）
-4. 竞争优势分析（核心竞争力、差异化特点）
-5. 可借鉴策略（具体可应用到自身账号的策略）
-6. 差异化机会点（竞品未覆盖的内容方向）
-
-请用中文回答，给出具体的、可执行的建议。"
-            
-            # 调用 kimi CLI
-            if command -v kimi &> /dev/null; then
-                echo "$prompt" | kimi -c "请深度分析这份竞品分析报告"
-            else
-                echo -e "${YELLOW}⚠️  未找到 kimi 命令，请手动复制以下内容到 kimi-cli 分析:${NC}"
-                echo ""
-                echo "$prompt"
-            fi
+            run_kimi_analysis "" "$latest_report" "competitor"
         fi
     fi
 }
@@ -308,36 +431,7 @@ run_account_review() {
         analyze=${analyze:-y}
         
         if [ "$analyze" = "y" ] || [ "$analyze" = "Y" ]; then
-            echo ""
-            echo -e "${YELLOW}🤖 正在调用 Kimi 进行深度分析...${NC}"
-            echo ""
-            
-            # 读取报告内容
-            report_content=$(cat "$latest_report")
-            
-            # 构建提示词
-            prompt="请对以下小红书运营复盘报告进行深度分析和建议：
-
-$report_content
-
-请提供以下分析：
-1. 账号现状评估（整体表现、优势、问题）
-2. 内容策略诊断（哪些内容表现好，为什么）
-3. 问题根因分析（低互动、低曝光的原因）
-4. 优化优先级（最迫切需要改进的3个点）
-5. 具体行动计划（可执行的下一步操作）
-6. 长期发展建议（账号成长路径规划）
-
-请用中文回答，给出具体、可执行的建议。"
-            
-            # 调用 kimi CLI
-            if command -v kimi &> /dev/null; then
-                echo "$prompt" | kimi -c "请深度分析这份运营复盘报告"
-            else
-                echo -e "${YELLOW}⚠️  未找到 kimi 命令，请手动复制以下内容到 kimi-cli 分析:${NC}"
-                echo ""
-                echo "$prompt"
-            fi
+            run_kimi_analysis "" "$latest_report" "review"
         fi
     fi
 }
@@ -380,23 +474,15 @@ main() {
         case $choice in
             1)
                 run_trending_research
-                echo ""
-                read -p "按回车键返回主菜单..."
                 ;;
             2)
                 run_viral_analysis
-                echo ""
-                read -p "按回车键返回主菜单..."
                 ;;
             3)
                 run_competitor_analysis
-                echo ""
-                read -p "按回车键返回主菜单..."
                 ;;
             4)
                 run_account_review
-                echo ""
-                read -p "按回车键返回主菜单..."
                 ;;
             0)
                 echo ""
