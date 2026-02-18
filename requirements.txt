@@ -1,0 +1,31 @@
+# 小红书数据分析平台依赖
+
+# 数据处理
+pandas>=2.0.0
+numpy>=1.24.0
+
+# 数据可视化
+matplotlib>=3.7.0
+seaborn>=0.12.0
+wordcloud>=1.9.0
+
+# HTTP 请求
+requests>=2.31.0
+httpx>=0.25.0
+
+# JSON 处理
+jsonschema>=4.19.0
+
+# 日期时间处理
+python-dateutil>=2.8.0
+
+# 文本分析
+jieba>=0.42.1
+
+# 工具库
+tqdm>=4.66.0
+python-dotenv>=1.0.0
+
+# 可选：Jupyter 用于交互式分析
+# jupyter>=1.0.0
+# ipython>=8.0.0
